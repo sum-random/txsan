@@ -16,7 +16,7 @@ fi | logger -t vpnsshlink
 
 SSHPORT=$((RANDOM % 10000 + 20000))
 
-HOMEBASE=$(awk '/^Address/ && !/127.0.0/ {print $2}' <(nslookup $VPNHOST))
+HOMEBASE=$(awk '/^Address/ && !/127.0.0/ {print $2}' <(nslookup $VPNHOST) | tail -1)
 [ "xx" = "${HOMEBASE}xx" ] && HOMEBASE="${VPNHOST}"
 
 kill -9 $(ps wwaux | grep ssh | grep vpn-tx2 | awk '{print $2}')
