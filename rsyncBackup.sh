@@ -52,15 +52,15 @@ if [ -d $STAU ] ; then
   rsync -av --delete $OPTS -e "ssh -Ci ${HC}/.ssh/id_rsa -p 2222 -l ${USR}" $IOSHR $IODEST &
   rsync -av --delete $OPTS --filter=". ${ULE}/backupfilter.txt" $JSHR $JDEST&
   wait
-  zfs list -t snapshot | grep -q ${SNAPDATE} || zfs snapshot -r ${SR}@${SNAPDATE}
+  zfs list -Ht snapshot | grep -q ${SNAPDATE} || zfs snapshot -r ${SR}@${SNAPDATE}
   # remove daily snapshots more than two weeks old, leaving monday as weeklies
-  [ $(date '+%u') -ne 1 ] && zfs destroy -r ${SR}@$(date -d '14 days ago' '+%Y%m%d')
-  # remove weeklies from previous month, leaving first weekly behind
+  [ $(date '+%u') -ne 1 ] && zfs list -Ht snapshot | grep $(date -d '14 days ago' '+%Y%m%d') while read SNAP SZINFO; do zfs destroy ${SNAP}; done
+  # remove weeklies from 2 months ago, leaving first weekly of the month
   LM=$(date -d '2 months ago' '+%Y%m')
-  [ $(date '+%u') -eq 1 ] && [ $(date '+%d') -gt 7 ] && zfs list -t snapshot | grep -e "${LM}[1-3]|${LM}0[89]" | while read SNAP; do echo zfs destroy -r ${SNAP}; done
-  # remove monthlies older than 3 months and leave quarterlies behind
+  [ $(date '+%u') -eq 1 ] && [ $(date '+%d') -gt 7 ] && zfs list -Ht snapshot | grep -E "${LM}[1-3]|${LM}0[89]" | while read SNAP SZINFO; do echo zfs destroy -r ${SNAP}; done
+  # remove monthlies older than 5 months but leave quarterlies behind
   LQ=$(date -d '6 months ago' '+%Y%m')
-  date '+%m' | grep -qE '03|06|09|12' || zfs list -t snapshot | grep ${LQ} | while read SNAP; do echo zfs destroy -r ${SNAP}; done
+  date '+%m' | grep -qE '03|06|09|12' || zfs list -Ht snapshot | grep ${LQ} | while read SNAP SZINFO; do echo zfs destroy -r ${SNAP}; done
 fi 2>&1 | logger -t rsync 
 
 # if the copy operation was short, turn off the pool array, leave it running if the rsync took longer than an hour
